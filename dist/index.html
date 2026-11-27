@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>今天吃什么？ · 火塘 FIRESIDE</title>
+  <meta name="description" content="Tell us your budget. Discover a table of Yunnan flavours at Fireside. 按人数和预算，随机搭配一桌云南味。">
+  <meta name="theme-color" content="#59585d">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="masthead"><a class="brand" href="./"><strong>火塘</strong><span>FIRESIDE<small>YUNNAN BISTRO</small></span></a><span class="brand-note">山野滋味 · 围桌分享<small>Yunnan flavours, made for sharing</small></span></header>
+  <main>
+    <section class="hero">
+      <div class="hero-copy"><p class="eyebrow">LET'S FIND YOUR NEXT FAVOURITE</p><h1>今天吃什么？</h1><p class="english-title">Leave a little to chance.</p><p class="intro">告诉我们几位、想花多少，<br>让火塘帮你配一桌。</p><p class="english-intro">Choose your budget. We'll find the flavours.</p></div>
+      <div class="hero-photos"><img class="photo-main" src="images/92.jpg" alt="火塘饵块鸡 · Chicken with rice cakes"><img class="photo-small" src="images/19.jpg" alt="牛肝菌牛肉焖饭 · Mushroom claypot rice with beef"></div>
+    </section>
+    <div class="workspace">
+      <section class="control-panel" aria-labelledby="form-title">
+        <h2 id="form-title">这一餐，你来定<small>Make it your meal</small></h2>
+        <form id="meal-form">
+          <label for="people">用餐人数 <span>Guests</span></label>
+          <div class="stepper"><button type="button" id="minus" aria-label="减少一人 / One fewer guest">−</button><input id="people" type="number" min="1" max="12" step="1" value="2" required inputmode="numeric"><button type="button" id="plus" aria-label="增加一人 / One more guest">+</button></div>
+          <fieldset class="budget-kind"><legend>预算方式 <span>Budget type</span></legend><label><input type="radio" name="mode" value="table" checked><span>整桌<small>Whole table</small></span></label><label><input type="radio" name="mode" value="person"><span>人均<small>Per person</small></span></label></fieldset>
+          <label for="budget">你的预算 <span>Budget · AUD</span></label><div class="money-input"><span>$</span><input id="budget" type="number" min="2" max="1000" step="0.01" value="60" required inputmode="decimal"></div>
+          <div class="quick-budgets" aria-label="常用预算 / Budget shortcuts"><button type="button" data-budget="40">$40</button><button type="button" data-budget="60">$60</button><button type="button" data-budget="80">$80</button><button type="button" data-budget="100">$100</button></div>
+          <p id="budget-summary" class="budget-summary"></p>
+          <fieldset class="extras"><legend>还想搭配什么？<small>Optional extras</small></legend><label><input id="dessert" type="checkbox" checked>甜品 <span>Dessert</span></label><label><input id="drink" type="checkbox">饮品 <span>Non-alcoholic drinks</span></label><label><input id="alcohol" type="checkbox">酒类 <span>Alcohol · 18+</span></label></fieldset>
+          <button class="primary" id="generate" type="submit">帮我配一桌 <span>Find my combination</span></button>
+          <p class="form-note">包含主菜单与傣味上新；白米饭和午市套餐不参与。<br><span>Main menu + summer specials. Steamed white rice and Lunch Sets excluded.</span></p>
+        </form>
+      </section>
+      <section class="results-panel" aria-label="推荐搭配 / Your combination" aria-live="polite">
+        <div id="empty-state"><span class="empty-mark">食</span><h2>这一桌，会有什么惊喜？</h2><p>A little familiar. A little unexpected.</p><p class="empty-copy">选好预算，点击「帮我配一桌」。<br>每次都可以换一种吃法。</p></div>
+        <div id="result" hidden></div>
+      </section>
+    </div>
+    <details class="menu-details"><summary>看看参与搭配的菜单 <span>Explore the menu</span></summary><p class="catalog-note">饮料、酒类和甜品按上方勾选参与搭配。每道菜的大小份各自计价。<br>Extras follow your selections above. Small and large portions have their own prices.</p><div id="catalog"></div></details>
+  </main>
+  <footer><div class="footer-brand">火塘 FIRESIDE</div><p>随机搭配仅作点餐参考，请向店员确认供应及过敏原。<br>Suggested combinations. Please confirm availability and allergens with our team.</p><p>价格依据 2026.11.13 主菜单及傣味上新海报 · AUD<br>Prices from the supplied main menu and summer-specials poster.</p></footer>
+  <script type="module" src="app.mjs"></script>
+</body></html>
