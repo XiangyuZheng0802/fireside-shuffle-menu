@@ -21,12 +21,14 @@ async function calculate(payload) {
   return payload.kind === 'three' ? generateThree(menu, payload.people, payload.history) : generateMenu(menu, payload.options, payload.history);
 }
 function updateGuestUI() {
-  $('#guest-summary').textContent = t(`${people} 人`, `${people} ${people === 1 ? 'guest' : 'guests'}`);
-  $('#quick-people').value = people; $('#people').value = people;
-  document.querySelectorAll('[data-guests]').forEach(button => { button.textContent = t(`${button.dataset.guests} 人`, `${button.dataset.guests} ${button.dataset.guests === '1' ? 'guest' : 'guests'}`); button.setAttribute('aria-pressed', String(Number(button.dataset.guests) === people)); });
+  for(const id of ['quick-people','people']) {
+    const select=$('#'+id);
+    [...select.options].forEach(option=>{const n=Number(option.value);option.textContent=t(`${n} 人`,`${n} ${n===1?'guest':'guests'}`);});
+    select.value=people;
+  }
 }
 function setPeople(value) {
-  if (!Number.isInteger(value) || value < 1 || value > 12) return false;
+  if (!Number.isInteger(value) || value < 1 || value > 10) return false;
   if (people !== value) { people = value; $('#quick-status').textContent=''; $('#custom-status').textContent=''; quickResults = []; quickHistory = []; customResult = null; customOptions = null; customHistory = []; $('#result').hidden = true; renderQuick(); }
   updateGuestUI(); updateSummary(); return true;
 }
@@ -45,25 +47,30 @@ function selectionBody(result, count, key) {
   const sum = totalOf(result.items);
   return `<p class="selection-meta">${t(`${count} 人 · 人均 ${money(Math.round(sum/count))}`,`${count} guests · ${money(Math.round(sum/count))} per person`)}</p>${dishList(result.items)}<button type="button" class="copy-selection" data-copy="${key}">${t('复制这桌菜单','Copy this selection')}</button><p class="selection-note">${t('给店员看看这份搭配，再按胃口调整。','Show our team this selection and adjust it to your appetite.')}</p>${result.repeated ? `<p class="selection-note">${t('这个区间的组合有限，本次有重复搭配。','Choices in this range are limited; this selection has appeared before.')}</p>` : ''}`;
 }
-function renderQuick() {
+function renderQuick(expandAll = false) {
   const open = [...document.querySelectorAll('.plan')].map((el,i) => el.open ? i : -1);
   $('#quick-results').hidden = !quickResults.length;
   $('#quick-results').innerHTML = quickResults.map((result,i) => {
     const sum = totalOf(result.items), tier = result.tier;
-    return `<details class="plan" ${open.includes(i) ? 'open' : ''}><summary><span class="plan-label">${t(tier.zh,tier.en)}<small>${t(`人均约 $${tier.target/100}`,`Around $${tier.target/100} per person`)}</small></span><span class="plan-total">${result.items.length ? money(sum) : '—'}<small>${t('整桌价格','Table total')}</small></span><span class="expand" aria-hidden="true">+</span></summary><div class="plan-content">${result.items.length ? selectionBody(result,people,`quick-${i}`) : `<p class="notice">${t('这个人数暂时没有合适的区间搭配，请重摇或按预算搭配。','No suitable combination in this range. Shuffle again or choose your budget.')}</p>`}</div></details>`;
+    return `<details class="plan" ${expandAll || open.includes(i) ? 'open' : ''}><summary><span class="plan-label">${t(tier.zh,tier.en)}<small>${t(`人均约 $${tier.target/100}`,`Around $${tier.target/100} per person`)}</small></span><span class="plan-total">${result.items.length ? money(sum) : '—'}<small>${t('整桌价格','Table total')}</small></span><span class="expand" aria-hidden="true">+</span></summary><div class="plan-content">${result.items.length ? selectionBody(result,people,`quick-${i}`) : `<p class="notice">${t('这个人数暂时没有合适的区间搭配，请重摇或按预算搭配。','No suitable combination in this range. Shuffle again or choose your budget.')}</p>`}</div></details>`;
   }).join('');
+  $('#floating-roll').disabled=quickBusy;
+  $('#floating-roll').textContent=quickBusy?t('正在搭配…','Finding your tables…'):t('再摇一次','Shuffle again');
+  updateFloating();
   $('#roll').textContent = quickBusy ? t('正在搭配…','Finding your tables…') : quickResults.length ? t('再摇一次','Shuffle again') : t('摇出今日菜品','Shuffle today’s table');
 }
 async function roll() {
   if (quickBusy) return;
-  quickBusy = true; $('#roll').disabled = true; $('#quick-error').hidden = true; $('#guest-picker').open = false; renderQuick();
+  const reshuffling = quickResults.length > 0;
+  quickBusy = true; $('#roll').disabled = true; $('#quick-error').hidden = true; renderQuick();
   const count = people;
   try {
     const results = await calculate({kind:'three', people:count, history:quickHistory});
     if (people !== count) return;
     quickResults = results; quickHistory.push(...results.filter(r=>r.items.length).map(r=>r.signature));quickHistory=quickHistory.slice(-90);
-    $('#quick-status').textContent = t('三套搭配已更新，点击任一方案展开。','Three selections updated. Tap a selection to explore.');
-    renderQuick();
+    $('#quick-status').textContent = t('三套搭配已展开，可以查看每桌菜品。','Three selections are ready and expanded.');
+    renderQuick(true);
+    if (reshuffling) window.scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
   } catch { $('#quick-error').textContent = t('暂时没摇出来，再试一次。','Please try shuffling again.'); $('#quick-error').hidden = false; }
   finally { quickBusy=false;$('#roll').disabled=false;renderQuick(); }
 }
@@ -104,15 +111,17 @@ function renderCatalog() { $('#catalog').innerHTML=[...menu].sort((a,b)=>a.price
 $('#language').addEventListener('click',toggleLanguage);
 document.addEventListener('languagechange',()=>{updateGuestUI();updateSummary();renderQuick();renderCustom();renderCatalog();$('#quick-error').hidden=true;$('#quick-status').textContent='';$('#custom-status').textContent='';});
 $('#roll').addEventListener('click',roll);
-document.querySelectorAll('[data-guests]').forEach(button=>button.addEventListener('click',()=>{setPeople(Number(button.dataset.guests));$('#guest-picker').open=false;}));
-$('#confirm-people').addEventListener('click',()=>{if($('#quick-people').reportValidity()&&setPeople(Number($('#quick-people').value)))$('#guest-picker').open=false;});
-$('#quick-people').addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();$('#confirm-people').click();}});
-document.addEventListener('click',event=>{if(!$('#guest-picker').contains(event.target))$('#guest-picker').open=false;const button=event.target.closest('[data-copy]');if(button)copy(button);});
-document.addEventListener('keydown',event=>{if(event.key==='Escape')$('#guest-picker').open=false;});
+$('#quick-people').addEventListener('change',event=>setPeople(Number(event.target.value)));
+$('#floating-roll').addEventListener('click',roll);
+function updateFloating(){
+  $('#floating-shuffle').hidden = !quickResults.length || $('.quick-row').getBoundingClientRect().bottom > 0;
+}
+window.addEventListener('scroll',updateFloating,{passive:true});
+window.addEventListener('resize',updateFloating);
+document.addEventListener('click',event=>{const button=event.target.closest('[data-copy]');if(button)copy(button);});
 $('#budget-toggle').addEventListener('click',()=>{const panel=$('#budget-panel');panel.hidden=!panel.hidden;$('#budget-toggle').setAttribute('aria-expanded',String(!panel.hidden));});
 $('#meal-form').addEventListener('submit',generateCustom);
-$('#meal-form').addEventListener('input',event=>{if(event.target.id==='people'){const value=Number(event.target.value);if(Number.isInteger(value)&&value>=1&&value<=12)setPeople(value);else{customResult=null;$('#result').hidden=true;}}else updateSummary();});
+$('#meal-form').addEventListener('input',event=>{if(event.target.id==='people'){const value=Number(event.target.value);if(Number.isInteger(value)&&value>=1&&value<=10)setPeople(value);else{customResult=null;$('#result').hidden=true;}}else updateSummary();});
 $('#meal-form').addEventListener('change',updateSummary);
-for(const [id,delta] of [['minus',-1],['plus',1]])$(`#${id}`).addEventListener('click',()=>setPeople(Math.min(12,Math.max(1,people+delta))));
 document.querySelectorAll('[data-budget]').forEach(button=>button.addEventListener('click',()=>{$('#budget').value=button.dataset.budget;updateSummary();}));
 translateStatic();updateGuestUI();updateSummary();renderCatalog();

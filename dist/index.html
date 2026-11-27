@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>火塘 · 今天这一桌 | Fireside shuffle</title>
 <meta name="description" content="选好人数，摇出三种预算的云南风味。Pick your guests and discover three tables at Fireside.">
-<meta name="theme-color" content="#ebd7bf"><link rel="stylesheet" href="style.css">
+<meta name="theme-color" content="#ebd7bf"><link rel="stylesheet" href="fonts.css"><link rel="stylesheet" href="style.css">
 </head>
 <body>
 <button id="language" class="language" type="button" aria-label="Switch to English">EN</button>
@@ -29,20 +29,18 @@
   </section>
   <section class="ordering" aria-label="点餐 / Find your meal">
     <div class="quick-row">
-      <details id="guest-picker" class="guest-picker"><summary><span id="guest-summary">2 人</span><span aria-hidden="true">⌄</span></summary>
-        <div class="guest-options"><div class="guest-presets"><button type="button" data-guests="1">1</button><button type="button" data-guests="2">2</button></div><label for="quick-people" data-zh="填写人数" data-en="Guest count">填写人数</label><input id="quick-people" type="number" min="1" max="12" step="1" value="2" inputmode="numeric" required><button id="confirm-people" type="button" data-zh="确定" data-en="Done">确定</button></div>
-      </details>
+<select id="quick-people" class="guest-select" data-label-zh="用餐人数" data-label-en="Guests" aria-label="用餐人数"><option value="1">1 人</option><option value="2" selected>2 人</option><option value="3">3 人</option><option value="4">4 人</option><option value="5">5 人</option><option value="6">6 人</option><option value="7">7 人</option><option value="8">8 人</option><option value="9">9 人</option><option value="10">10 人</option></select>
       <button id="roll" class="primary" type="button" data-zh="摇出今日菜品" data-en="Shuffle today’s table">摇出今日菜品</button>
     </div>
     <p class="tier-hint" data-zh="一次三桌，人均约 $20 / $40 / $60" data-en="Three tables. Around $20 / $40 / $60 per person.">一次三桌，人均约 $20 / $40 / $60</p>
     <p id="quick-error" class="notice" role="alert" hidden></p>
     <div id="quick-results" class="quick-results" hidden></div>
     <p id="quick-status" class="sr-only" role="status"></p>
-    <button id="budget-toggle" class="text-button" type="button" aria-expanded="false" aria-controls="budget-panel" data-zh="按人数和预算搭配" data-en="Choose your own budget">按人数和预算搭配</button>
+    <button id="budget-toggle" class="primary budget-cta" type="button" aria-expanded="false" aria-controls="budget-panel" data-zh="按人数和详细预算配一桌" data-en="Choose guests & a detailed budget">按人数和详细预算配一桌</button>
     <section id="budget-panel" class="budget-panel" hidden>
       <h2 data-zh="这一餐，你来定" data-en="Make it your meal">这一餐，你来定</h2>
       <form id="meal-form">
-        <div class="form-grid"><div><label for="people" data-zh="用餐人数" data-en="Guests">用餐人数</label><div class="stepper"><button id="minus" type="button" data-label-zh="减少一人" data-label-en="One fewer guest" aria-label="减少一人">−</button><input id="people" type="number" min="1" max="12" step="1" value="2" inputmode="numeric" required><button id="plus" type="button" data-label-zh="增加一人" data-label-en="One more guest" aria-label="增加一人">+</button></div></div>
+        <div class="form-grid"><div><label for="people" data-zh="用餐人数" data-en="Guests">用餐人数</label><select id="people" class="guest-select" data-label-zh="用餐人数" data-label-en="Guests" aria-label="用餐人数"><option value="1">1 人</option><option value="2" selected>2 人</option><option value="3">3 人</option><option value="4">4 人</option><option value="5">5 人</option><option value="6">6 人</option><option value="7">7 人</option><option value="8">8 人</option><option value="9">9 人</option><option value="10">10 人</option></select></div>
         <div><label for="budget" data-zh="预算 · 澳元" data-en="Budget · AUD">预算 · 澳元</label><div class="money-input"><span>$</span><input id="budget" type="number" min="2" max="1000" step="0.01" value="60" inputmode="decimal" required></div></div></div>
         <fieldset class="budget-kind"><legend class="sr-only" data-zh="预算方式" data-en="Budget type">预算方式</legend><label><input type="radio" name="mode" value="table" checked><span data-zh="整桌预算" data-en="Whole table">整桌预算</span></label><label><input type="radio" name="mode" value="person"><span data-zh="人均预算" data-en="Per person">人均预算</span></label></fieldset>
         <div class="quick-budgets"><button type="button" data-budget="40">$40</button><button type="button" data-budget="60">$60</button><button type="button" data-budget="80">$80</button><button type="button" data-budget="100">$100</button></div>
@@ -55,6 +53,7 @@
   </section>
   <details class="menu-details"><summary data-zh="看看全部菜品" data-en="Explore the menu">看看全部菜品</summary><div id="catalog"></div></details>
 </main>
+<div id="floating-shuffle" class="floating-shuffle" hidden><button id="floating-roll" class="primary" type="button" data-zh="再摇一次" data-en="Shuffle again">再摇一次</button></div>
 <footer><p data-zh="主菜单与百味上新参与搭配，白米饭及 Lunch Set 除外。" data-en="Main menu and new specials. White rice and Lunch Sets excluded.">主菜单与百味上新参与搭配，白米饭及 Lunch Set 除外。</p><p data-zh="搭配仅供点餐参考。供应及过敏原请询问店员。价格为澳元。" data-en="Suggestions only. Ask our team about availability and allergens. Prices in AUD.">搭配仅供点餐参考。供应及过敏原请询问店员。价格为澳元。</p></footer>
 </div>
 <noscript><style>#splash{display:none}</style><p>请开启 JavaScript 使用随机点餐。Please enable JavaScript to shuffle your meal.</p></noscript>
