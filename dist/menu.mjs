@@ -453,7 +453,7 @@ export const menu = [
     "size": "1份 / Portion",
     "source": "17",
     "new": false,
-    "image": null
+    "image": "images/mochi.jpg"
   },
   {
     "id": "purple0",
@@ -465,7 +465,7 @@ export const menu = [
     "size": "1份 / Portion",
     "source": "17",
     "new": false,
-    "image": null
+    "image": "images/purple.jpg"
   },
   {
     "id": "paluda0",
@@ -477,7 +477,7 @@ export const menu = [
     "size": "1份 / Portion",
     "source": "17",
     "new": false,
-    "image": null
+    "image": "images/paluda.jpg"
   },
   {
     "id": "buns0",
@@ -489,7 +489,7 @@ export const menu = [
     "size": "6个 / 6 pcs",
     "source": "17",
     "new": false,
-    "image": null
+    "image": "images/buns.jpg"
   },
   {
     "id": "oolongbottle0",
@@ -789,7 +789,7 @@ export const menu = [
     "size": "1份 / Portion",
     "source": "new",
     "new": true,
-    "image": null
+    "image": "images/newtofu.jpg"
   },
   {
     "id": "newbeef0",
@@ -801,7 +801,7 @@ export const menu = [
     "size": "1份 / Portion",
     "source": "new",
     "new": true,
-    "image": null
+    "image": "images/newbeef.jpg"
   },
   {
     "id": "newpork0",
@@ -813,7 +813,7 @@ export const menu = [
     "size": "1份 / Portion",
     "source": "new",
     "new": true,
-    "image": null
+    "image": "images/newpork.jpg"
   },
   {
     "id": "newchicken0",
@@ -825,7 +825,7 @@ export const menu = [
     "size": "1份 / Portion",
     "source": "new",
     "new": true,
-    "image": null
+    "image": "images/newchicken.jpg"
   },
   {
     "id": "newmush0",
@@ -837,7 +837,7 @@ export const menu = [
     "size": "1份 / Portion",
     "source": "new",
     "new": true,
-    "image": null
+    "image": "images/newmush.jpg"
   },
   {
     "id": "souptripe0",
@@ -849,7 +849,7 @@ export const menu = [
     "size": "一人份 / Single",
     "source": "5",
     "new": false,
-    "image": null
+    "image": "images/souptripe.jpg"
   },
   {
     "id": "souptripe1",
@@ -861,7 +861,7 @@ export const menu = [
     "size": "整份 / Full",
     "source": "5",
     "new": false,
-    "image": null
+    "image": "images/souptripe.jpg"
   },
   {
     "id": "soupmush0",
@@ -873,7 +873,7 @@ export const menu = [
     "size": "一人份 / Single",
     "source": "5",
     "new": false,
-    "image": null
+    "image": "images/soupmush.jpg"
   },
   {
     "id": "soupmush1",
@@ -885,7 +885,7 @@ export const menu = [
     "size": "整份 / Full",
     "source": "5",
     "new": false,
-    "image": null
+    "image": "images/soupmush.jpg"
   },
   {
     "id": "soupveg0",
@@ -897,7 +897,7 @@ export const menu = [
     "size": "一人份 / Single",
     "source": "5",
     "new": false,
-    "image": null
+    "image": "images/soupveg.jpg"
   },
   {
     "id": "soupveg1",
@@ -909,7 +909,7 @@ export const menu = [
     "size": "整份 / Full",
     "source": "5",
     "new": false,
-    "image": null
+    "image": "images/soupveg.jpg"
   },
   {
     "id": "plumpinecocktail",
@@ -933,7 +933,7 @@ export const menu = [
     "size": "1份 / Portion",
     "source": "new",
     "new": true,
-    "image": null
+    "image": "images/newtofu.jpg"
   },
   {
     "id": "mince0tofu",

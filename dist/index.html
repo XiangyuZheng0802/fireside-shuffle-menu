@@ -11,8 +11,12 @@
   <header class="masthead"><a class="brand" href="./"><strong>火塘</strong><span>FIRESIDE<small>YUNNAN BISTRO</small></span></a><span class="brand-note">山野滋味 · 围桌分享<small>Yunnan flavours, made for sharing</small></span></header>
   <main>
     <section class="hero">
-      <div class="hero-copy"><p class="eyebrow">扫描二维码，输入预算</p><h1>随机解锁<br>一桌神秘大餐</h1><p class="english-title">Unlock a mystery feast.</p><p class="intro">这一桌云南风味，<br>会带来什么惊喜？</p><p class="english-intro">Scan the QR code. Enter your budget.<br>Discover your table of Yunnan flavours.</p></div>
-      <div class="hero-photos"><img class="photo-main" src="images/92.jpg" alt="火塘饵块鸡 · Chicken with rice cakes"><img class="photo-small" src="images/19.jpg" alt="牛肝菌牛肉焖饭 · Mushroom claypot rice with beef"></div>
+      <div class="hero-copy"><p class="eyebrow">扫描二维码，输入预算</p><h1>随机解锁<br>一桌神秘大餐</h1><p class="english-title">Unlock a mystery feast.</p><p class="english-intro">Scan the QR code. Enter your budget.</p></div>
+      <section class="dish-carousel" aria-label="火塘菜品展示 / Explore Fireside dishes" aria-roledescription="carousel">
+        <div class="carousel-photo" id="carousel-swipe"><img id="carousel-image" src="images/92.jpg" alt="饵块鸡" width="640" height="440"><span class="carousel-label" id="carousel-label">火塘风味 · Fireside favourites</span></div>
+        <div class="carousel-caption"><h2 id="carousel-name">饵块鸡</h2><p id="carousel-english">Chicken with rice cakes</p><div id="carousel-prices"></div></div>
+        <div class="carousel-controls"><button type="button" id="carousel-prev" aria-label="上一道 / Previous dish">‹</button><span id="carousel-count"></span><button type="button" id="carousel-next" aria-label="下一道 / Next dish">›</button><button type="button" id="carousel-pause" aria-pressed="false">暂停 / Pause</button></div>
+      </section>
     </section>
     <div class="workspace">
       <section class="control-panel" aria-labelledby="form-title">
@@ -38,4 +42,5 @@
   </main>
   <footer><div class="footer-brand">火塘 FIRESIDE</div><p>随机搭配仅作点餐参考，请向店员确认供应及过敏原。<br>Suggested combinations. Please confirm availability and allergens with our team.</p><p>价格依据 2026.11.13 主菜单及傣味上新海报 · AUD<br>Prices from the supplied main menu and summer-specials poster.</p></footer>
   <script type="module" src="app.mjs"></script>
+  <script type="module" src="carousel.mjs"></script>
 </body></html>
