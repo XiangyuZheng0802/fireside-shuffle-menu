@@ -28,10 +28,11 @@ export function generateMenu(menu, options, previous = [], random = Math.random)
   const desiredFood = people === 1 ? 2 : people + 1;
   for (let attempt = 0; attempt < 850; attempt++) {
     const anchor = anchors[Math.floor(random() * anchors.length)];
-    const chosen = [{ ...anchor, quantity: 1 }];
+    const anchorQuantity = options.scalePortions ? Math.min(Math.ceil(people / 4), Math.floor(budget / anchor.price)) : 1;
+    const chosen = [{ ...anchor, quantity: anchorQuantity }];
     const groups = new Set([anchor.group]);
     const categoryCounts = { [anchor.category]: 1 };
-    let cost = anchor.price;
+    let cost = anchor.price * anchorQuantity;
     let foodCount = 1;
     const shuffled = pool.map(item => ({ item, rank: random() })).sort((a, b) => a.rank - b.rank);
     for (const { item } of shuffled) {
@@ -45,6 +46,10 @@ export function generateMenu(menu, options, previous = [], random = Math.random)
       if (category === 'dessert' && count >= Math.ceil(people / 3)) continue;
       if (beverage && (categoryCounts.drink || 0) + (categoryCounts.alcohol || 0) >= 2) continue;
       let quantity = 1;
+      if (options.scalePortions && !beverage && category !== 'extra' && category !== 'dessert') {
+        const maxPortions = Math.ceil(people / (category === 'veg' ? 6 : 4));
+        quantity = Math.max(1, Math.min(1 + Math.floor(random() * maxPortions), Math.floor((budget - cost) / item.price)));
+      }
       if (beverage && !item.size.includes('Bottle') && item.size !== '750ml') {
         quantity = Math.min(people, Math.max(1, Math.floor((budget - cost) / item.price)));
       }
@@ -64,7 +69,8 @@ export function generateMenu(menu, options, previous = [], random = Math.random)
     const signature = signatureOf(chosen);
     candidates.set(signature, { items: chosen.sort((a, b) => a.price - b.price), score, signature });
   }
-  const all = [...candidates.values()].sort((a, b) => b.score - a.score);
+  const all = [...candidates.values()].filter(candidate => totalOf(candidate.items) >= (options.minimumBudget || 0)).sort((a, b) => b.score - a.score);
+  if (!all.length) return { items: [], reason: 'range' };
   const fresh = all.filter(candidate => !previousSignatures.has(candidate.signature));
   const eligible = fresh.length ? fresh : all;
   const nearBest = eligible.filter(candidate => candidate.score >= eligible[0].score - 0.7).slice(0, 28);

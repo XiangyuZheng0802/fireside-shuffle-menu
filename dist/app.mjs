@@ -1,133 +1,118 @@
 import { menu } from './menu.mjs';
 import { generateMenu, totalOf, signatureOf } from './engine.mjs';
-
+import { generateThree } from './tiers.mjs';
+import { t, sizeText, translateStatic, toggleLanguage } from './i18n.mjs';
 const $ = selector => document.querySelector(selector);
 const money = cents => new Intl.NumberFormat('en-AU', { style: 'currency', currency: 'AUD' }).format(cents / 100);
-const categories = {
-  staple: ['主食', 'Rice & noodles'], meat: ['荤菜', 'Meat dishes'], veg: ['小菜与菌菇', 'Sides & mushrooms'],
-  main: ['豆腐与蒸蛋', 'Tofu & steamed egg'], signature: ['招牌铜锅鸡', 'Signature chicken'],
-  soup: ['汤', 'Soups'], extra: ['配餐小食', 'Extras'], dessert: ['甜品', 'Dessert'],
-  drink: ['饮品', 'Drinks'], alcohol: ['酒类', 'Alcohol']
-};
-let history = [];
-let lastOptions = null;
-let currentResult = null;
-const escape = value => String(value).replace(/[&<>"']/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[character]));
-
-function readOptions() {
-  const people = Number($('#people').value);
-  const entered = Math.round(Number($('#budget').value) * 100);
-  const mode = $('input[name="mode"]:checked').value;
-  return {
-    people, budget: mode === 'person' ? entered * people : entered,
-    dessert: $('#dessert').checked, drink: $('#drink').checked, alcohol: $('#alcohol').checked
-  };
+const esc = value => String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let people = 2, quickResults = [], quickHistory = [], customResult = null, customOptions = null, customHistory = [];
+let quickBusy = false, customBusy = false, worker, requestID = 0;
+const jobs = new Map();
+try {
+  worker = new Worker(new URL('./menu-worker.mjs', import.meta.url), { type: 'module' });
+  worker.onmessage = ({ data }) => { const job = jobs.get(data.id); if (!job) return; jobs.delete(data.id); data.error ? job.reject(new Error(data.error)) : job.resolve(data.result); };
+  worker.onerror = () => { worker.terminate(); worker = null; for (const job of jobs.values()) job.reject(new Error('worker')); jobs.clear(); };
+} catch {}
+async function calculate(payload) {
+  if (worker) {
+    try { return await new Promise((resolve, reject) => { const id = ++requestID; jobs.set(id, { resolve, reject }); worker.postMessage({ ...payload, id }); }); } catch {}
+  }
+  await new Promise(resolve => setTimeout(resolve, 25));
+  return payload.kind === 'three' ? generateThree(menu, payload.people, payload.history) : generateMenu(menu, payload.options, payload.history);
 }
-
+function updateGuestUI() {
+  $('#guest-summary').textContent = t(`${people} 人`, `${people} ${people === 1 ? 'guest' : 'guests'}`);
+  $('#quick-people').value = people; $('#people').value = people;
+  document.querySelectorAll('[data-guests]').forEach(button => { button.textContent = t(`${button.dataset.guests} 人`, `${button.dataset.guests} ${button.dataset.guests === '1' ? 'guest' : 'guests'}`); button.setAttribute('aria-pressed', String(Number(button.dataset.guests) === people)); });
+}
+function setPeople(value) {
+  if (!Number.isInteger(value) || value < 1 || value > 12) return false;
+  if (people !== value) { people = value; $('#quick-status').textContent=''; $('#custom-status').textContent=''; quickResults = []; quickHistory = []; customResult = null; customOptions = null; customHistory = []; $('#result').hidden = true; renderQuick(); }
+  updateGuestUI(); updateSummary(); return true;
+}
+function readOptions() { return { people, budget: Math.round(Number($('#budget').value) * 100) * ($('input[name=mode]:checked').value === 'person' ? people : 1), dessert: $('#dessert').checked, drink: $('#drink').checked, alcohol: $('#alcohol').checked }; }
 function updateSummary() {
   const options = readOptions();
-  $('#budget-summary').textContent = Number.isFinite(options.budget) && options.people > 0
-    ? `整桌上限 ${money(options.budget)} · ${options.people} 人 / Table budget for ${options.people}` : '请输入人数与预算 / Enter your guests and budget';
-  const perPerson = $('input[name="mode"]:checked').value === 'person';
-  document.querySelectorAll('[data-budget]').forEach((button, index) => {
-    const amount = (perPerson ? [20, 30, 40, 50] : [40, 60, 80, 100])[index];
-    button.dataset.budget = amount;
-    button.textContent = `$${amount}`;
-  });
-  if (lastOptions && JSON.stringify(options) !== JSON.stringify(lastOptions)) {
-    $('#result').hidden = true;
-    $('#empty-state').hidden = false;
-    currentResult = null;
-  }
+  $('#budget-summary').textContent = t(`整桌上限 ${money(options.budget)} · ${people} 人`, `Table limit ${money(options.budget)} · ${people} guests`);
+  const perPerson = $('input[name=mode]:checked').value === 'person';
+  document.querySelectorAll('[data-budget]').forEach((button, i) => { button.dataset.budget = (perPerson ? [20, 40, 60, 80] : [40, 60, 80, 100])[i]; button.textContent = `$${button.dataset.budget}`; });
+  if (customOptions && JSON.stringify(options) !== JSON.stringify(customOptions)) { customResult = null; $('#result').hidden = true; }
 }
-
-function resultHTML(result, options) {
+function dishList(items) {
+  return items.map(item => `<article class="dish-row">${item.image ? `<img src="${item.image}" alt="${esc(t(item.zh,item.en))}" loading="lazy">` : '<span class="dish-placeholder" aria-hidden="true">·</span>'}<div><h3>${esc(t(item.zh,item.en))}</h3><p class="portion">${esc(sizeText(item.size))} × ${item.quantity}</p></div><div class="dish-price">${money(item.price * item.quantity)}${item.quantity > 1 ? `<small>${money(item.price)} × ${item.quantity}</small>` : ''}</div></article>`).join('');
+}
+function selectionBody(result, count, key) {
   const sum = totalOf(result.items);
-  const foods = result.items.filter(item => !['drink', 'alcohol', 'extra', 'dessert'].includes(item.category));
-  const warning = foods.length < Math.ceil(options.people / 2)
-    ? '<p class="notice">当前预算下，这份搭配较精简，可根据食量加菜。<br>This is a lighter combination for your group. Add dishes to suit your appetite.</p>' : '';
-  const remaining = options.budget - sum;
-  return `<div class="result-top"><div><h2>这一桌，试试看</h2><small>Your table, with a little surprise.</small></div><div class="result-total"><strong>${money(sum)}</strong><span>整桌 / Table total</span></div></div>
-    <div class="totals"><span>${options.people} 人 / guests</span><span>人均约 ${money(Math.round(sum / options.people))} / person</span><span>预算余额 ${money(remaining)} left</span></div>
-    ${warning}
-    ${result.items.map(item => `<article class="dish-row">
-      ${item.image ? `<img src="${item.image}" alt="${escape(item.zh)}" loading="lazy">` : `<div class="dish-placeholder" aria-hidden="true">${escape(item.zh.charAt(0))}</div>`}
-      <div>${item.new ? '<span class="new-label">傣味上新 · SUMMER SPECIAL</span>' : ''}<h3>${escape(item.zh)}</h3><p class="en">${escape(item.en)}</p><p class="portion">${escape(item.size)} × ${item.quantity}</p></div>
-      <div class="dish-price">${money(item.price * item.quantity)}${item.quantity > 1 ? `<small>${money(item.price)} × ${item.quantity}</small>` : ''}</div>
-    </article>`).join('')}
-    ${result.repeated ? '<p class="notice">这个预算下的可选组合较少，试试调整预算或勾选更多种类。<br>Choices are limited at this budget. Adjust it or include more categories for variety.</p>' : ''}
-    ${remaining > options.budget * 0.25 ? '<p class="result-note">这桌已按人数控制菜量，预算有结余。<br>We have kept the number of dishes manageable, leaving some budget to spare.</p>' : ''}
-    <div class="result-actions"><button type="button" id="shuffle">换一桌<small>Shuffle again</small></button><button type="button" id="copy">复制这桌菜单<small>Copy this selection</small></button></div>
-    <p class="result-note">可把这份搭配给店员看，再按胃口调整。<br>Show our team this selection and adjust it to your appetite.</p>`;
+  return `<p class="selection-meta">${t(`${count} 人 · 人均 ${money(Math.round(sum/count))}`,`${count} guests · ${money(Math.round(sum/count))} per person`)}</p>${dishList(result.items)}<button type="button" class="copy-selection" data-copy="${key}">${t('复制这桌菜单','Copy this selection')}</button><p class="selection-note">${t('给店员看看这份搭配，再按胃口调整。','Show our team this selection and adjust it to your appetite.')}</p>${result.repeated ? `<p class="selection-note">${t('这个区间的组合有限，本次有重复搭配。','Choices in this range are limited; this selection has appeared before.')}</p>` : ''}`;
 }
-
-function generate(event) {
+function renderQuick() {
+  const open = [...document.querySelectorAll('.plan')].map((el,i) => el.open ? i : -1);
+  $('#quick-results').hidden = !quickResults.length;
+  $('#quick-results').innerHTML = quickResults.map((result,i) => {
+    const sum = totalOf(result.items), tier = result.tier;
+    return `<details class="plan" ${open.includes(i) ? 'open' : ''}><summary><span class="plan-label">${t(tier.zh,tier.en)}<small>${t(`人均约 $${tier.target/100}`,`Around $${tier.target/100} per person`)}</small></span><span class="plan-total">${result.items.length ? money(sum) : '—'}<small>${t('整桌价格','Table total')}</small></span><span class="expand" aria-hidden="true">+</span></summary><div class="plan-content">${result.items.length ? selectionBody(result,people,`quick-${i}`) : `<p class="notice">${t('这个人数暂时没有合适的区间搭配，请重摇或按预算搭配。','No suitable combination in this range. Shuffle again or choose your budget.')}</p>`}</div></details>`;
+  }).join('');
+  $('#roll').textContent = quickBusy ? t('正在搭配…','Finding your tables…') : quickResults.length ? t('再摇一次','Shuffle again') : t('摇出今日菜品','Shuffle today’s table');
+}
+async function roll() {
+  if (quickBusy) return;
+  quickBusy = true; $('#roll').disabled = true; $('#quick-error').hidden = true; $('#guest-picker').open = false; renderQuick();
+  const count = people;
+  try {
+    const results = await calculate({kind:'three', people:count, history:quickHistory});
+    if (people !== count) return;
+    quickResults = results; quickHistory.push(...results.filter(r=>r.items.length).map(r=>r.signature));quickHistory=quickHistory.slice(-90);
+    $('#quick-status').textContent = t('三套搭配已更新，点击任一方案展开。','Three selections updated. Tap a selection to explore.');
+    renderQuick();
+  } catch { $('#quick-error').textContent = t('暂时没摇出来，再试一次。','Please try shuffling again.'); $('#quick-error').hidden = false; }
+  finally { quickBusy=false;$('#roll').disabled=false;renderQuick(); }
+}
+function renderCustom() {
+  if (!customResult) return;
+  $('#result').hidden = false;
+  if (!customResult.items.length) { $('#result').innerHTML = `<p class="notice">${t(`整桌预算需要至少 ${money(customResult.minimum || 1490)}，才能搭配一道主菜。`,`A main dish starts at ${money(customResult.minimum || 1490)}. Try a higher table budget.`)}</p>`;return; }
+  const sum=totalOf(customResult.items);
+  $('#result').innerHTML = `<h3>${t('这一桌，试试看','Your table awaits')}</h3><p class="custom-total">${money(sum)} <small>${t('整桌','total')}</small></p>${selectionBody(customResult,customOptions.people,'custom')}<button type="button" id="custom-shuffle" class="text-button">${t('按这个预算再摇一桌','Shuffle this budget again')}</button>`;
+  $('#custom-shuffle').addEventListener('click', generateCustom);
+}
+async function generateCustom(event) {
   event?.preventDefault();
-  if (!$('#meal-form').reportValidity()) return;
+  if (customBusy || !$('#meal-form').reportValidity()) return;
+  if (!setPeople(Number($('#people').value))) return;
   const options = readOptions();
-  if (!lastOptions || JSON.stringify(options) !== JSON.stringify(lastOptions)) history = [];
-  const button = $('#generate');
-  button.disabled = true;
+  if (!customOptions || JSON.stringify(options)!==JSON.stringify(customOptions)) customHistory=[];
+  customBusy=true;$('#generate').disabled=true;$('#generate').textContent=t('正在搭配…','Finding your table…');
   try {
-    const result = generateMenu(menu, options, history);
-    $('#empty-state').hidden = true;
-    $('#result').hidden = false;
-    lastOptions = options;
-    if (!result.items.length) {
-      $('#result').innerHTML = `<h2>预算再添一点？</h2><p class="notice">当前可搭配的正餐菜品从 ${money(result.minimum)} 起。请提高整桌预算后再试。<br>A main dish starts at ${money(result.minimum)}. Increase your table budget to create a meal.</p>`;
-      currentResult = null;
-      return;
-    }
-    currentResult = result;
-    history.push(signatureOf(result.items));
-    history = history.slice(-30);
-    $('#result').innerHTML = resultHTML(result, options);
-    $('#shuffle').addEventListener('click', generate);
-    $('#copy').addEventListener('click', copySelection);
-    if (matchMedia('(max-width:620px)').matches && event?.type === 'submit') {
-      $('.results-panel').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'instant' : 'smooth' });
-    }
-  } catch (error) {
-    $('#result').hidden = false;
-    $('#empty-state').hidden = true;
-    $('#result').innerHTML = '<p class="notice">请填写 1–12 位客人和有效预算。<br>Please enter 1–12 guests and a valid budget.</p>';
-    console.error(error);
-  } finally {
-    button.disabled = false;
-  }
+    const result=await calculate({kind:'custom', options,history:customHistory});
+    if (JSON.stringify(options)!==JSON.stringify(readOptions())) return;
+    customOptions=options;customResult=result;
+    if(result.items.length)customHistory.push(signatureOf(result.items));customHistory=customHistory.slice(-30);
+    renderCustom();$('#custom-status').textContent=t('预算搭配已更新。','Your budget selection is ready.');
+  } catch { $('#result').hidden=false;$('#result').innerHTML=`<p class="notice">${t('请检查人数和预算后再试。','Check your guests and budget, then try again.')}</p>`; }
+  finally {customBusy=false;$('#generate').disabled=false;$('#generate').textContent=t('按预算配一桌','Find my combination');}
 }
-
-async function copySelection() {
-  if (!currentResult) return;
-  const total = totalOf(currentResult.items);
-  const text = ['火塘 FIRESIDE', `${lastOptions.people} 人 / guests`, ...currentResult.items.map(item =>
-    `${item.zh} · ${item.en} | ${item.size} × ${item.quantity} | ${money(item.price * item.quantity)}`),
-  `整桌 / Table total ${money(total)}`, `人均约 / Approx. per person ${money(Math.round(total / lastOptions.people))}`].join('\n');
-  try {
-    await navigator.clipboard.writeText(text);
-    $('#copy').innerHTML = '已复制<small>Copied</small>';
-  } catch {
-    const area = document.createElement('textarea');
-    area.value = text;
-    area.setAttribute('aria-label', '选中并复制菜单 / Select and copy menu');
-    area.style.cssText = 'width:100%;min-height:160px;margin-top:15px;font:inherit';
-    $('#result').append(area);
-    area.focus(); area.select();
-    $('#copy').innerHTML = '请复制下方文字<small>Copy the selected text below</small>';
-  }
+async function copy(button) {
+  const key=button.dataset.copy;
+  const result=key==='custom'?customResult:quickResults[Number(key.split('-')[1])];
+  if (!result?.items.length) return;
+  const count=key==='custom'?customOptions.people:people;
+  const text=['火塘 Fireside',t(`${count} 人`,`${count} guests`),...result.items.map(item=>`${t(item.zh,item.en)} | ${sizeText(item.size)} × ${item.quantity} | ${money(item.price*item.quantity)}`),t(`整桌 ${money(totalOf(result.items))}`,`Table total ${money(totalOf(result.items))}`)].join('\n');
+  try {await navigator.clipboard.writeText(text);button.textContent=t('已复制','Copied');}
+  catch {const area=document.createElement('textarea');area.className='copy-fallback';area.value=text;area.setAttribute('aria-label',t('选中并复制菜单','Select and copy menu'));button.after(area);area.focus();area.select();button.textContent=t('复制下方文字','Copy the text below');}
 }
-
-$('#meal-form').addEventListener('submit', generate);
-$('#meal-form').addEventListener('input', updateSummary);
-$('#meal-form').addEventListener('change', updateSummary);
-for (const [id, change] of [['minus', -1], ['plus', 1]]) {
-  $(`#${id}`).addEventListener('click', () => {
-    $('#people').value = Math.min(12, Math.max(1, (Number($('#people').value) || 1) + change));
-    updateSummary();
-  });
-}
-document.querySelectorAll('[data-budget]').forEach(button => button.addEventListener('click', () => {
-  $('#budget').value = button.dataset.budget; updateSummary();
-}));
-$('#catalog').innerHTML = Object.entries(categories).map(([category, names]) => `<section class="catalog-group"><h3>${names[0]} <small>${names[1]}</small></h3>${menu.filter(item => item.category === category).sort((a, b) => a.price - b.price).map(item => `<div class="catalog-row"><span>${escape(item.zh)}${item.new ? ' · 上新' : ''}<small>${escape(item.en)} · ${escape(item.size)}</small></span><strong>${money(item.price)}</strong></div>`).join('')}</section>`).join('');
-updateSummary();
+function renderCatalog() { $('#catalog').innerHTML=[...menu].sort((a,b)=>a.price-b.price).map(item=>`<div class="catalog-row"><span>${esc(t(item.zh,item.en))}<small>${esc(sizeText(item.size))}${item.new?t(' · 百味上新',' · New flavours'):''}</small></span><strong>${money(item.price)}</strong></div>`).join(''); }
+$('#language').addEventListener('click',toggleLanguage);
+document.addEventListener('languagechange',()=>{updateGuestUI();updateSummary();renderQuick();renderCustom();renderCatalog();$('#quick-error').hidden=true;$('#quick-status').textContent='';$('#custom-status').textContent='';});
+$('#roll').addEventListener('click',roll);
+document.querySelectorAll('[data-guests]').forEach(button=>button.addEventListener('click',()=>{setPeople(Number(button.dataset.guests));$('#guest-picker').open=false;}));
+$('#confirm-people').addEventListener('click',()=>{if($('#quick-people').reportValidity()&&setPeople(Number($('#quick-people').value)))$('#guest-picker').open=false;});
+$('#quick-people').addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();$('#confirm-people').click();}});
+document.addEventListener('click',event=>{if(!$('#guest-picker').contains(event.target))$('#guest-picker').open=false;const button=event.target.closest('[data-copy]');if(button)copy(button);});
+document.addEventListener('keydown',event=>{if(event.key==='Escape')$('#guest-picker').open=false;});
+$('#budget-toggle').addEventListener('click',()=>{const panel=$('#budget-panel');panel.hidden=!panel.hidden;$('#budget-toggle').setAttribute('aria-expanded',String(!panel.hidden));});
+$('#meal-form').addEventListener('submit',generateCustom);
+$('#meal-form').addEventListener('input',event=>{if(event.target.id==='people'){const value=Number(event.target.value);if(Number.isInteger(value)&&value>=1&&value<=12)setPeople(value);else{customResult=null;$('#result').hidden=true;}}else updateSummary();});
+$('#meal-form').addEventListener('change',updateSummary);
+for(const [id,delta] of [['minus',-1],['plus',1]])$(`#${id}`).addEventListener('click',()=>setPeople(Math.min(12,Math.max(1,people+delta))));
+document.querySelectorAll('[data-budget]').forEach(button=>button.addEventListener('click',()=>{$('#budget').value=button.dataset.budget;updateSummary();}));
+translateStatic();updateGuestUI();updateSummary();renderCatalog();

@@ -1,46 +1,62 @@
 <!doctype html>
 <html lang="zh-Hans">
 <head>
-  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>随机解锁一桌神秘大餐 · 火塘 FIRESIDE</title>
-  <meta name="description" content="扫描二维码，输入预算，随机解锁一桌神秘大餐。Scan the QR code, enter your budget and unlock a mystery feast at Fireside.">
-  <meta name="theme-color" content="#59585d">
-  <link rel="stylesheet" href="style.css">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>火塘 · 今天这一桌 | Fireside shuffle</title>
+<meta name="description" content="选好人数，摇出三种预算的云南风味。Pick your guests and discover three tables at Fireside.">
+<meta name="theme-color" content="#ebd7bf"><link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <header class="masthead"><a class="brand" href="./"><strong>火塘</strong><span>FIRESIDE<small>YUNNAN BISTRO</small></span></a><span class="brand-note">山野滋味 · 围桌分享<small>Yunnan flavours, made for sharing</small></span></header>
-  <main>
-    <section class="hero">
-      <div class="hero-copy"><p class="eyebrow">扫描二维码，输入预算</p><h1>随机解锁<br>一桌神秘大餐</h1><p class="english-title">Unlock a mystery feast.</p><p class="english-intro">Scan the QR code. Enter your budget.</p></div>
-      <section class="dish-carousel" aria-label="火塘菜品展示 / Explore Fireside dishes" aria-roledescription="carousel">
-        <div class="carousel-photo" id="carousel-swipe"><img id="carousel-image" src="images/92.jpg" alt="饵块鸡" width="640" height="440"><span class="carousel-label" id="carousel-label">火塘风味 · Fireside favourites</span></div>
-        <div class="carousel-caption"><h2 id="carousel-name">饵块鸡</h2><p id="carousel-english">Chicken with rice cakes</p><div id="carousel-prices"></div></div>
-        <div class="carousel-controls"><button type="button" id="carousel-prev" aria-label="上一道 / Previous dish">‹</button><span id="carousel-count"></span><button type="button" id="carousel-next" aria-label="下一道 / Next dish">›</button><button type="button" id="carousel-pause" aria-pressed="false">暂停 / Pause</button></div>
-      </section>
-    </section>
-    <div class="workspace">
-      <section class="control-panel" aria-labelledby="form-title">
-        <h2 id="form-title">这一餐，你来定<small>Make it your meal</small></h2>
-        <form id="meal-form">
-          <label for="people">用餐人数 <span>Guests</span></label>
-          <div class="stepper"><button type="button" id="minus" aria-label="减少一人 / One fewer guest">−</button><input id="people" type="number" min="1" max="12" step="1" value="2" required inputmode="numeric"><button type="button" id="plus" aria-label="增加一人 / One more guest">+</button></div>
-          <fieldset class="budget-kind"><legend>预算方式 <span>Budget type</span></legend><label><input type="radio" name="mode" value="table" checked><span>整桌<small>Whole table</small></span></label><label><input type="radio" name="mode" value="person"><span>人均<small>Per person</small></span></label></fieldset>
-          <label for="budget">你的预算 <span>Budget · AUD</span></label><div class="money-input"><span>$</span><input id="budget" type="number" min="2" max="1000" step="0.01" value="60" required inputmode="decimal"></div>
-          <div class="quick-budgets" aria-label="常用预算 / Budget shortcuts"><button type="button" data-budget="40">$40</button><button type="button" data-budget="60">$60</button><button type="button" data-budget="80">$80</button><button type="button" data-budget="100">$100</button></div>
-          <p id="budget-summary" class="budget-summary"></p>
-          <fieldset class="extras"><legend>还想搭配什么？<small>Optional extras</small></legend><label><input id="dessert" type="checkbox" checked>甜品 <span>Dessert</span></label><label><input id="drink" type="checkbox">饮品 <span>Non-alcoholic drinks</span></label><label><input id="alcohol" type="checkbox">酒类 <span>Alcohol · 18+</span></label></fieldset>
-          <button class="primary" id="generate" type="submit">帮我配一桌 <span>Find my combination</span></button>
-          <p class="form-note">包含主菜单与傣味上新；白米饭和午市套餐不参与。<br><span>Main menu + summer specials. Steamed white rice and Lunch Sets excluded.</span></p>
-        </form>
-      </section>
-      <section class="results-panel" aria-label="推荐搭配 / Your combination" aria-live="polite">
-        <div id="empty-state"><span class="empty-mark">食</span><h2>这一桌，会有什么惊喜？</h2><p>A little familiar. A little unexpected.</p><p class="empty-copy">选好预算，点击「帮我配一桌」。<br>每次都可以换一种吃法。</p></div>
-        <div id="result" hidden></div>
-      </section>
+<button id="language" class="language" type="button" aria-label="Switch to English">EN</button>
+<section id="splash" class="splash" aria-label="火塘 Fireside">
+  <canvas id="burn-paper" aria-hidden="true"></canvas>
+  <div class="splash-content">
+    <div class="splash-brand">火塘 <span>Fireside</span></div>
+    <div class="ember-mark" aria-hidden="true"><i></i><i></i><i></i></div>
+    <h1>随机解锁<br>一桌神秘大餐</h1>
+    <p class="splash-english">Unlock a mystery feast.</p>
+    <button id="enter" class="primary enter" type="button" data-zh="入席" data-en="Take a seat">入席</button>
+    <p class="splash-timing" id="splash-timing">5 秒后自动入席</p>
+  </div>
+</section>
+<div id="site-content">
+<header class="masthead"><a class="brand" href="./"><strong>火塘</strong><span>Fireside<small>Yunnan bistro</small></span></a></header>
+<main>
+  <section class="dish-carousel" aria-roledescription="carousel" data-label-zh="火塘菜品" data-label-en="Fireside dishes" aria-label="火塘菜品">
+    <div class="carousel-photo" id="carousel-swipe"><img id="carousel-image" src="images/newpork.jpg" width="640" height="440" alt="水腌菜菠萝小炒肉" fetchpriority="high"></div>
+    <div class="carousel-caption"><p id="carousel-label" class="dish-series"></p><h2 id="carousel-name">水腌菜菠萝小炒肉</h2><div id="carousel-prices"></div></div>
+    <div class="carousel-controls"><button type="button" id="carousel-prev" data-label-zh="上一道菜" data-label-en="Previous dish" aria-label="上一道菜">‹</button><button type="button" id="carousel-next" data-label-zh="下一道菜" data-label-en="Next dish" aria-label="下一道菜">›</button></div>
+  </section>
+  <section class="ordering" aria-label="点餐 / Find your meal">
+    <div class="quick-row">
+      <details id="guest-picker" class="guest-picker"><summary><span id="guest-summary">2 人</span><span aria-hidden="true">⌄</span></summary>
+        <div class="guest-options"><div class="guest-presets"><button type="button" data-guests="1">1</button><button type="button" data-guests="2">2</button></div><label for="quick-people" data-zh="填写人数" data-en="Guest count">填写人数</label><input id="quick-people" type="number" min="1" max="12" step="1" value="2" inputmode="numeric" required><button id="confirm-people" type="button" data-zh="确定" data-en="Done">确定</button></div>
+      </details>
+      <button id="roll" class="primary" type="button" data-zh="摇出今日菜品" data-en="Shuffle today’s table">摇出今日菜品</button>
     </div>
-    <details class="menu-details"><summary>看看参与搭配的菜单 <span>Explore the menu</span></summary><p class="catalog-note">饮料、酒类和甜品按上方勾选参与搭配。每道菜的大小份各自计价。<br>Extras follow your selections above. Small and large portions have their own prices.</p><div id="catalog"></div></details>
-  </main>
-  <footer><div class="footer-brand">火塘 FIRESIDE</div><p>随机搭配仅作点餐参考，请向店员确认供应及过敏原。<br>Suggested combinations. Please confirm availability and allergens with our team.</p><p>价格依据 2026.11.13 主菜单及傣味上新海报 · AUD<br>Prices from the supplied main menu and summer-specials poster.</p></footer>
-  <script type="module" src="app.mjs"></script>
-  <script type="module" src="carousel.mjs"></script>
+    <p class="tier-hint" data-zh="一次三桌，人均约 $20 / $40 / $60" data-en="Three tables. Around $20 / $40 / $60 per person.">一次三桌，人均约 $20 / $40 / $60</p>
+    <p id="quick-error" class="notice" role="alert" hidden></p>
+    <div id="quick-results" class="quick-results" hidden></div>
+    <p id="quick-status" class="sr-only" role="status"></p>
+    <button id="budget-toggle" class="text-button" type="button" aria-expanded="false" aria-controls="budget-panel" data-zh="按人数和预算搭配" data-en="Choose your own budget">按人数和预算搭配</button>
+    <section id="budget-panel" class="budget-panel" hidden>
+      <h2 data-zh="这一餐，你来定" data-en="Make it your meal">这一餐，你来定</h2>
+      <form id="meal-form">
+        <div class="form-grid"><div><label for="people" data-zh="用餐人数" data-en="Guests">用餐人数</label><div class="stepper"><button id="minus" type="button" data-label-zh="减少一人" data-label-en="One fewer guest" aria-label="减少一人">−</button><input id="people" type="number" min="1" max="12" step="1" value="2" inputmode="numeric" required><button id="plus" type="button" data-label-zh="增加一人" data-label-en="One more guest" aria-label="增加一人">+</button></div></div>
+        <div><label for="budget" data-zh="预算 · 澳元" data-en="Budget · AUD">预算 · 澳元</label><div class="money-input"><span>$</span><input id="budget" type="number" min="2" max="1000" step="0.01" value="60" inputmode="decimal" required></div></div></div>
+        <fieldset class="budget-kind"><legend class="sr-only" data-zh="预算方式" data-en="Budget type">预算方式</legend><label><input type="radio" name="mode" value="table" checked><span data-zh="整桌预算" data-en="Whole table">整桌预算</span></label><label><input type="radio" name="mode" value="person"><span data-zh="人均预算" data-en="Per person">人均预算</span></label></fieldset>
+        <div class="quick-budgets"><button type="button" data-budget="40">$40</button><button type="button" data-budget="60">$60</button><button type="button" data-budget="80">$80</button><button type="button" data-budget="100">$100</button></div>
+        <p id="budget-summary" class="budget-summary"></p>
+        <fieldset class="extras"><legend data-zh="也想来一点" data-en="Add something extra">也想来一点</legend><label><input id="dessert" type="checkbox" checked><span data-zh="甜品" data-en="Dessert">甜品</span></label><label><input id="drink" type="checkbox"><span data-zh="饮品" data-en="Drinks">饮品</span></label><label><input id="alcohol" type="checkbox"><span data-zh="酒类 · 18+" data-en="Alcohol · 18+">酒类 · 18+</span></label></fieldset>
+        <button class="primary" id="generate" type="submit" data-zh="按预算配一桌" data-en="Find my combination">按预算配一桌</button>
+      </form>
+      <div id="result" class="custom-result" hidden></div><p id="custom-status" class="sr-only" role="status"></p>
+    </section>
+  </section>
+  <details class="menu-details"><summary data-zh="看看全部菜品" data-en="Explore the menu">看看全部菜品</summary><div id="catalog"></div></details>
+</main>
+<footer><p data-zh="主菜单与百味上新参与搭配，白米饭及 Lunch Set 除外。" data-en="Main menu and new specials. White rice and Lunch Sets excluded.">主菜单与百味上新参与搭配，白米饭及 Lunch Set 除外。</p><p data-zh="搭配仅供点餐参考。供应及过敏原请询问店员。价格为澳元。" data-en="Suggestions only. Ask our team about availability and allergens. Prices in AUD.">搭配仅供点餐参考。供应及过敏原请询问店员。价格为澳元。</p></footer>
+</div>
+<noscript><style>#splash{display:none}</style><p>请开启 JavaScript 使用随机点餐。Please enable JavaScript to shuffle your meal.</p></noscript>
+<script type="module" src="app.mjs"></script><script type="module" src="carousel.mjs"></script><script type="module" src="intro.mjs"></script>
 </body></html>
