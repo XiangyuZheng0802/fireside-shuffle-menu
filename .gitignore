@@ -1,2 +1,7 @@
 new-contact.jpg
 menu-page-*.png
+
+.vercel/
+.env
+.env.*
+node_modules/
